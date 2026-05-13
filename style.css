@@ -1,3 +1,4 @@
+/* 1. Global Page Setup - The Studio Aesthetic */
 body {
     margin: 0;
     padding: 0;
@@ -5,60 +6,77 @@ body {
     display: flex;
     justify-content: center;
     align-items: center;
+    /* Deep studio blue to black radial gradient */
     background: radial-gradient(circle at center, #141e30 0%, #050505 100%);
     font-family: 'Inter', sans-serif;
     color: white;
     overflow: hidden;
+    -webkit-tap-highlight-color: transparent; /* Removes blue flash on mobile tap */
 }
 
+/* 2. Main Container Constraints */
 .studio-container {
     text-align: center;
     width: 90%;
-    max-width: 400px;
+    max-width: 400px; /* Keeps it looking like a remote on all screens */
 }
 
+/* 3. Status Header */
 #status-overlay {
     margin-bottom: 40px;
     font-size: 0.75rem;
     font-weight: 900;
     letter-spacing: 3px;
-    color: #ffd700;
+    color: #ffd700; /* Elite Gold */
     text-transform: uppercase;
+    text-shadow: 0 0 10px rgba(255, 215, 0, 0.3);
 }
 
+/* 4. The 4-Button Grid */
 .remote-grid {
     display: grid;
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: 1fr 1fr; /* 2x2 Layout */
     gap: 15px;
     transition: opacity 0.5s ease;
 }
 
+/* 5. The Elite Button Design */
 .elite-btn {
     background: rgba(255, 255, 255, 0.03);
     border: 1px solid rgba(255, 215, 0, 0.2);
     backdrop-filter: blur(8px);
     color: #e0e0e0;
-    padding: 30px 10px;
+    padding: 35px 10px;
     border-radius: 16px;
     text-transform: uppercase;
     letter-spacing: 2px;
     font-weight: 700;
-    font-size: 0.7rem;
+    font-size: 0.75rem;
     cursor: pointer;
     transition: all 0.2s ease;
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
 }
 
+/* Active/Pressed state for mobile feedback */
 .elite-btn:active {
     background: rgba(255, 215, 0, 0.15);
     border-color: #ffd700;
-    transform: scale(0.95);
+    transform: scale(0.96);
+    box-shadow: 0 0 20px rgba(255, 215, 0, 0.2);
+}
+
+/* 6. Result Screen & NEXT Button */
+#result-screen {
+    padding: 20px;
 }
 
 #result-screen h2 {
-    font-size: 1.5rem;
+    font-size: 1.4rem;
     margin-bottom: 30px;
-    color: #00d4ff;
+    color: #00d4ff; /* Electric Blue highlight */
     text-shadow: 0 0 20px rgba(0, 212, 255, 0.5);
+    text-transform: uppercase;
+    letter-spacing: 1px;
 }
 
 .gold-btn {
@@ -72,8 +90,36 @@ body {
     letter-spacing: 2px;
     cursor: pointer;
     box-shadow: 0 10px 20px rgba(0,0,0,0.4);
+    transition: transform 0.2s;
 }
 
+.gold-btn:active {
+    transform: scale(0.95);
+}
+
+/* 7. Admin/Reset Controls (Hidden from obvious view) */
+.admin-controls {
+    margin-top: 60px;
+    padding-top: 20px;
+    border-top: 1px solid rgba(255, 255, 255, 0.05);
+}
+
+.reset-link {
+    background: none;
+    border: none;
+    color: rgba(255, 255, 255, 0.2);
+    font-size: 0.6rem;
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    cursor: pointer;
+    transition: color 0.3s;
+}
+
+.reset-link:hover {
+    color: #ff4d4d; /* Changes to red on hover/tap */
+}
+
+/* 8. Helper Classes */
 .hidden {
     display: none !important;
 }
