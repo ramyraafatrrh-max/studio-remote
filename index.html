@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Elite Remote Control</title>
+    <link rel="stylesheet" href="style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700;900&display=swap" rel="stylesheet">
+</head>
+<body>
+
+    <div class="studio-container">
+        <div id="status-overlay">Waiting for audience...</div>
+        
+        <div class="remote-grid" id="button-container">
+            <button class="elite-btn" id="scouting" onclick="castVote('scouting')">Scouting</button>
+            <button class="elite-btn" id="tactics" onclick="castVote('tactics')">Tactics</button>
+            <button class="elite-btn" id="plan" onclick="castVote('plan')">Plan</button>
+            <button class="elite-btn" id="invite" onclick="castVote('invite')">Invite</button>
+        </div>
+
+        <div id="result-screen" class="hidden">
+            <h2 id="winner-text"></h2>
+            <button id="next-btn" class="gold-btn" onclick="handleNext()">NEXT</button>
+        </div>
+    </div>
+
+    <script type="module">
+        // Importing Firebase from the web (CDN) so you don't have to install anything
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+        import { getDatabase, ref, set, onValue, runTransaction } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-database.js";
+
+        // Your exact Firebase configuration
+        const firebaseConfig = {
+            apiKey: "AIzaSyDGna7Xx_2-M6VABC_M6MktI0l9sl-wLE4",
+            authDomain: "studio-remote-control.firebaseapp.com",
+            databaseURL: "https://studio-remote-control-default-rtdb.europe-west1.firebasedatabase.app",
+            projectId: "studio-remote-control",
+            storageBucket: "studio-remote-control.firebasestorage.app",
+            messagingSenderId: "285483330183",
+            appId: "1:285483330183:web:cfc0945e35c80023b92622"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const db = getDatabase(app);
+
+        // SETTINGS: Change TARGET_VOTES to match your audience size
+        const TARGET_VOTES = 5; 
+        let hasVoted = false;
+        let currentWinnerId = "";
+
+        // Listen for live updates from the database
+        onValue(ref(db, 'session/'), (snapshot) => {
+            const data = snapshot.val() || { votes: {}, total: 0, disabled: {} };
+            updateDisplay(data);
+        });
+
+        // Function called when a user clicks a button
+        window.castVote = (buttonId) => {
+            if (hasVoted) return;
+
+            const totalRef = ref(db, 'session/total');
+            const buttonVoteRef = ref(db, `session/votes/${buttonId}`);
+
+            runTransaction(totalRef, (current) => (current || 0) + 1);
+            runTransaction(buttonVoteRef, (current) => (current || 0) + 1);
+            
+            hasVoted = true;
+            document.getElementById('status-overlay').innerText = "VOTE REGISTERED";
+            document.getElementById('button-container').style.opacity = "0.5";
+            document.getElementById('button-container').style.pointerEvents = "none";
+        };
+
+        function updateDisplay(data) {
+            // Hide buttons that have already won previously
+            if (data.disabled) {
+                Object.keys(data.disabled).forEach(id => {
+                    const btn = document.getElementById(id);
+                    if (btn) btn.style.display = 'none';
+                });
+            }
+
+            // Trigger the 10-second countdown when votes hit the target
+            if (data.total >= TARGET_VOTES) {
+                document.getElementById('status-overlay').innerText = "CALCULATING RESULTS...";
+                setTimeout(() => {
+                    revealWinner(data.votes);
+                }, 10000);
+            } else {
+                document.getElementById('status-overlay').innerText = `VOTES: ${data.total} / ${TARGET_VOTES}`;
+            }
+        }
+
+        function revealWinner(votes) {
+            if (!votes) return;
+            const winnerId = Object.keys(votes).reduce((a, b) => votes[a] > votes[b] ? a : b);
+            currentWinnerId = winnerId;
+
+            document.getElementById('button-container').classList.add('hidden');
+            document.getElementById('result-screen').classList.remove('hidden');
+            document.getElementById('winner-text').innerText = `SELECTED: ${winnerId.toUpperCase()}`;
+        }
+
+        // Logic for the host to move to the next round
+        window.handleNext = () => {
+            set(ref(db, `session/disabled/${currentWinnerId}`), true);
+            set(ref(db, 'session/total'), 0);
+            set(ref(db, 'session/votes'), null);
+
+            document.getElementById('button-container').classList.remove('hidden');
+            document.getElementById('button-container').style.opacity = "1";
+            document.getElementById('button-container').style.pointerEvents = "auto";
+            document.getElementById('result-screen').classList.add('hidden');
+            hasVoted = false;
+        };
+    </script>
+</body>
+</html>
