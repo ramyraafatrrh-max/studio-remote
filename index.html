@@ -23,6 +23,10 @@
             <h2 id="winner-text"></h2>
             <button id="next-btn" class="gold-btn" onclick="handleNext()">NEXT</button>
         </div>
+
+        <div class="admin-controls">
+            <button class="reset-link" onclick="fullReset()">Reset Entire Session</button>
+        </div>
     </div>
 
     <script type="module">
@@ -45,47 +49,37 @@
         let hasVoted = false;
         let currentWinnerId = "";
         let timerStarted = false;
+        let globalDisabled = {};
 
         onValue(ref(db, 'session/'), (snapshot) => {
             const data = snapshot.val() || { votes: {}, total: 0, disabled: {}, timerActive: false };
+            globalDisabled = data.disabled || {};
             updateDisplay(data);
         });
 
         window.castVote = (buttonId) => {
             if (hasVoted) return;
-
-            const totalRef = ref(db, 'session/total');
-            const buttonVoteRef = ref(db, `session/votes/${buttonId}`);
-
-            runTransaction(totalRef, (current) => (current || 0) + 1);
-            runTransaction(buttonVoteRef, (current) => (current || 0) + 1);
-            
+            runTransaction(ref(db, 'session/total'), (curr) => (curr || 0) + 1);
+            runTransaction(ref(db, `session/votes/${buttonId}`), (curr) => (curr || 0) + 1);
             hasVoted = true;
             document.getElementById('status-overlay').innerText = "VOTE RECEIVED";
             document.getElementById('button-container').style.opacity = "0.5";
             document.getElementById('button-container').style.pointerEvents = "none";
-
-            // GENERIC LOGIC: Start the 10s timer on the very first vote cast
-            // This way, it doesn't matter if you have 1 person or 100.
             set(ref(db, 'session/timerActive'), true);
         };
 
         function updateDisplay(data) {
-            if (data.disabled) {
-                Object.keys(data.disabled).forEach(id => {
-                    const btn = document.getElementById(id);
-                    if (btn) btn.style.display = 'none';
-                });
-            }
+            // Show all buttons first, then hide disabled ones
+            const allBtns = ['scouting', 'tactics', 'plan', 'invite'];
+            allBtns.forEach(id => {
+                const btn = document.getElementById(id);
+                if (btn) btn.style.display = (data.disabled && data.disabled[id]) ? 'none' : 'block';
+            });
 
-            // If the timer is active in the database and we haven't started local timer yet
             if (data.timerActive && !timerStarted) {
                 timerStarted = true;
                 document.getElementById('status-overlay').innerText = "ANALYZING VOTES...";
-                
-                setTimeout(() => {
-                    revealWinner(data.votes);
-                }, 10000);
+                setTimeout(() => revealWinner(data.votes), 10000);
             }
         }
 
@@ -93,25 +87,35 @@
             if (!votes) return;
             const winnerId = Object.keys(votes).reduce((a, b) => votes[a] > votes[b] ? a : b);
             currentWinnerId = winnerId;
-
             document.getElementById('button-container').classList.add('hidden');
             document.getElementById('result-screen').classList.remove('hidden');
             document.getElementById('winner-text').innerText = `SELECTED: ${winnerId.toUpperCase()}`;
         }
 
         window.handleNext = () => {
-            // Reset everything for the next round
             set(ref(db, 'session'), {
-                disabled: { ... (window.oldDisabled || {}), [currentWinnerId]: true },
+                disabled: { ...globalDisabled, [currentWinnerId]: true },
                 total: 0,
                 votes: null,
                 timerActive: false
             });
+            resetLocalUI();
+        };
 
-            // Store disabled buttons locally to pass them back in the set() above
-            window.oldDisabled = window.oldDisabled || {};
-            window.oldDisabled[currentWinnerId] = true;
+        // NEW: Full Reset Logic
+        window.fullReset = () => {
+            if(confirm("This will clear all votes and bring back all buttons. Continue?")) {
+                set(ref(db, 'session'), {
+                    disabled: null,
+                    total: 0,
+                    votes: null,
+                    timerActive: false
+                });
+                resetLocalUI();
+            }
+        };
 
+        function resetLocalUI() {
             document.getElementById('button-container').classList.remove('hidden');
             document.getElementById('button-container').style.opacity = "1";
             document.getElementById('button-container').style.pointerEvents = "auto";
@@ -119,7 +123,7 @@
             document.getElementById('status-overlay').innerText = "STUDIO CONNECTION ACTIVE";
             hasVoted = false;
             timerStarted = false;
-        };
+        }
     </script>
 </body>
 </html>
